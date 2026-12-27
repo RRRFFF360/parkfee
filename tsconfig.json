@@ -1,0 +1,1 @@
+{ "extends": "expo/tsconfig.base", "compilerOptions": { "strict": true, "allowJs": true, "checkJs": false, "noImplicitAny": true }, "include": ["index.ts", "src", "modules"], "exclude": ["node_modules", "ios"] }

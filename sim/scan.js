@@ -1,0 +1,11 @@
+import { M } from './mocks.js';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { scanSign, selfTest } from '../src/scan.ts';
+import { BENCH, linesOf } from '../core/bench.js';
+const TZ = 'America/Los_Angeles', put = rows => { const L = linesOf(rows); M.lines = [L, L]; };
+test('scan: LAZ sign reads right with no model at all', async () => { M.model = { status: 'unsupported' }; put(BENCH[0].rows); const x = await scanSign('f', TZ); assert.equal(x.ok, true); assert.equal(x.sure, false); assert.ok(x.unclear.some(u => /Weekly Maximum \$78/.test(u))); assert.match(x.report, /--- labels/); });
+test('scan: both readings agree', async () => { put(BENCH[1].rows); const x = await scanSign('f', TZ); assert.equal(x.sure, true); assert.equal(x.choice, null); assert.equal(x.name, '376 Flinders Street'); assert.equal(x.rules.specials.length, 2); });
+test('scan: the model is asked only about the unknown price', async () => { let n = 0; M.model = { status: 'ready', ask: () => { n++; return '5'; } }; put([['Each hour', '$4'], ['Max', '$20'], ['Zebra zone', '$7']]); const x = await scanSign('f', TZ); assert.equal(n, 1); assert.equal(x.sure, false); assert.ok(x.unclear.some(u => /Zebra/.test(u))); });
+test('scan: nothing readable', async () => { M.lines = [[], []]; const y = await scanSign('f', TZ); assert.equal(y.ok, false); assert.equal(y.isSign, false); });
+test('self test', async () => { M.model = { status: 'unavailable: x' }; const z = await selfTest(() => {}); assert.match(z, /\n0 wrong without warning/); console.log(z.split('\n').slice(0, 4).join('\n')); });

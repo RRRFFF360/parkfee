@@ -1,0 +1,9 @@
+node_modules/
+/ios/
+build/
+dist*/
+.expo/
+.env
+test-photos/
+.DS_Store
+*.log

@@ -1,0 +1,27 @@
+// 盲测题：在写 label.js 之前出好，用来检验没见过的写法。格式同 bench.js
+export const HOLDOUT = [
+  { n: 'Half hour + evening flat', rows: [['Each 1/2 hour', '$3.00'], ['Maximum to 6PM', '$18.00'], ['Flat rate after 6PM', '$8.00']], fees: { 0.4: 3, 1.4: 9, 6: 18 } },
+  { n: 'Flat rate line', rows: [['PUBLIC PARKING'], ['$10 FLAT RATE'], ['ALL DAY']], fees: { 1: 10, 7: 10 } },
+  { n: 'Cents ladder', rows: [['UP TO 20 MIN', '$7.25'], ['40 MIN', '$14.50'], ['60 MIN', '$21.75'], ['24 HRS MAX', '$43.50']], fees: { 0.3: 7.25, 0.6: 14.5, 0.9: 21.75, 9: 43.5 } },
+  { n: 'Free then blocks', rows: [['SHORT TERM'], ['0-30 minutes', 'Free'], ['31-60 minutes', '$3'], ['Each additional 30 minutes', '$2'], ['Maximum $30 per day']], fees: { 0.4: 0, 0.9: 3, 1.8: 7, 12: 30 } },
+  { n: 'Park and ride', rows: [['PARK & RIDE LOT'], ['Daily', '$4.00'], ['Monthly Permit', '$60.00']], fees: { 3: 4, 9: 4 } },
+  { n: 'Overnight in brackets', rows: [['$4.00 per hour'], ['$28 Daily Max'], ['Overnight (6PM - 6AM)', '$10']], fees: { 0.5: 4, 3.5: 16, 9: 28 } },
+  { n: 'Weekend flat rate', rows: [['WEEKDAYS'], ['First 30 min', '$3'], ['Each additional 30 min', '$3'], ['Max', '$21'], ['WEEKENDS'], ['Flat rate', '$8']], fees: { 0.4: 3, 1.4: 9, 7: 21 }, sat: { 1: 8, 7: 8 } },
+  { n: 'No dollar signs', rows: [['GARAGE LEVELS P1 - P3'], ['Up to 1 hour', '5.00'], ['Up to 2 hours', '9.00'], ['Up to 4 hours', '14.00'], ['Up to 24 hours', '22.00']], fees: { 0.5: 5, 1.5: 9, 3: 14, 9: 22 } },
+  { n: 'Tailgating', rows: [['GAME DAY PARKING'], ['Cars', '$15'], ['Oversized vehicles', '$30'], ['Tailgating space', '$50']], fees: { 4: 15 } },
+  { n: 'Carpool', rows: [['0-2 hours', '$6'], ['2-4 hours', '$11'], ['4-10 hours', '$19'], ['10-24 hours', '$28'], ['Carpool 3+ all day', '$9']], fees: { 1: 6, 3: 11, 7: 19, 12: 28 } },
+  { n: 'Hospital', rows: [['PATIENT & VISITOR PARKING'], ['First 15 minutes', 'No Charge'], ['15 min to 2 hrs', '$4.00'], ['2 hrs to 4 hrs', '$6.00'], ['Over 4 hrs', '$9.00']], fees: { 0.2: 0, 1: 4, 3: 6, 8: 9 } },
+  { n: 'Two caps', rows: [['Each hour or part thereof', '$5.00'], ['Max 12 hours', '$25.00'], ['Max 24 hours', '$40.00']], fees: { 0.5: 5, 3.5: 20, 9: 25, 20: 40 } },
+  { n: 'Unit in header', rows: [['HOURS', 'RATE'], ['0 - 1', '$8'], ['1 - 2', '$14'], ['2 - 3', '$19'], ['3 - 24', '$26']], fees: { 0.5: 8, 1.5: 14, 2.5: 19, 9: 26 } },
+  { n: 'Early bird first', rows: [['EARLY BIRD SPECIAL', '$13'], ['Enter 5AM - 9AM, leave by 7PM'], ['REGULAR RATES'], ['1 hour', '$9'], ['2 hours', '$15'], ['3 hours', '$21'], ['4+ hours', '$27']], fees: { 0.5: 9, 1.5: 15, 2.5: 21, 8: 27 } },
+  { n: 'Cinema validation', rows: [['MOVIE GUESTS WITH VALIDATION'], ['4 hours', '$5'], ['ALL OTHERS'], ['Every 20 minutes', '$4'], ['Daily maximum', '$32']], fees: { 0.3: 4, 0.9: 12, 9: 32 } },
+  { n: 'Slash per hour', rows: [['Monday thru Thursday', '$2/hr'], ['Friday thru Sunday', '$3/hr'], ['Maximum per day', '$15']], fees: { 0.5: 2, 2.5: 6, 10: 15 }, sat: { 2.5: 9, 10: 15 } },
+  { n: 'Price first', rows: [['$1.50 first hour'], ['$1.00 each hour after'], ['$9.00 max per day']], fees: { 0.5: 1.5, 2.5: 3.5, 11: 9 } },
+  { n: 'Number words', rows: [['Zero to one hour', '$6'], ['One to two hours', '$10'], ['Two to four hours', '$16'], ['Four to twelve hours', '$25']], fees: { 0.5: 6, 1.5: 10, 3: 16, 8: 25 } },
+  { n: 'Each 24 hours', rows: [['Each 20 minutes', '$5'], ['Each 24 hours', '$45'], ['Lost ticket', '$45']], fees: { 0.3: 5, 0.9: 15, 8: 45 } },
+  { n: 'EV and general', rows: [['EV charging per hour', '$2'], ['General parking per hour', '$3'], ['Max', '$15']], fees: { 0.5: 3, 2.5: 9, 9: 15 } },
+  { n: 'Night owl', rows: [['DAY RATES'], ['Up to 1 hour', '$8'], ['Up to 10 hours', '$20'], ['Night owl 5pm - 2am', '$9']], fees: { 0.5: 8, 6: 20 } },
+  { n: 'Per 12 hours', rows: [['LOT 7'], ['Per 12 hours', '$20'], ['No overnight camping']], fees: { 5: 20, 13: 40 } },
+  { n: 'Two tiers', rows: [['Under 2 hours', '$5'], ['2 hours or more', '$10']], fees: { 1: 5, 5: 10 } },
+  { n: 'Senior and staff', rows: [['CAMPUS VISITOR LOT'], ['Per hour', '$2.50'], ['Day pass', '$12.00'], ['Faculty / Staff', '$6.00'], ['Seniors 65+', '$8.00']], fees: { 0.5: 2.5, 2.5: 7.5, 9: 12 } }
+];

@@ -1,0 +1,39 @@
+{
+  "name": "parking-ios",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --dev-client",
+    "ios": "expo run:ios --device",
+    "test": "node --test core/test.mjs core/app.test.mjs core/parse.test.mjs core/understand.test.mjs && node sim/build.mjs && node --test dist-sim/run.mjs dist-sim/scan.mjs",
+    "typecheck": "tsc --noEmit",
+    "score": "SET=1 node tools/webscore.mjs && SET=2 node tools/webscore.mjs",
+    "build:check": "xcodebuild -workspace ios/ParkFee.xcworkspace -scheme ParkFee -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO -quiet build"
+  },
+  "dependencies": {
+    "@expo/ui": "~58.2.1",
+    "expo": "~58.1.5",
+    "expo-dev-client": "~58.0.23",
+    "expo-file-system": "~58.0.18",
+    "expo-image-picker": "~58.0.10",
+    "expo-localization": "~58.0.0",
+    "expo-location": "~58.0.24",
+    "expo-notifications": "~58.1.12",
+    "expo-status-bar": "~58.0.6",
+    "expo-task-manager": "~58.0.17",
+    "expo-widgets": "~58.0.35",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-native": "^0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "^15.16.0",
+    "react-native-web": "^0.22.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.0",
+    "babel-preset-expo": "^58.0.32",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.0"
+  }
+}

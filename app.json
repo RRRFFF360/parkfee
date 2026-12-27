@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "ParkFee",
+    "slug": "parkfee",
+    "version": "0.1.0",
+    "scheme": "parkfee",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "platforms": [
+      "ios",
+      "web"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.richard2026.parkfee",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMotionUsageDescription": "Used to tell driving away from walking away, so the parking timer stops only when your car leaves.",
+        "CFBundleLocalizations": [
+          "en",
+          "zh-Hans"
+        ]
+      }
+    },
+    "plugins": [
+      "./plugins/free-account",
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used to remember where you parked and to find saved rates for this garage.",
+          "locationAlwaysAndWhenInUsePermission": "Used to notice when your car leaves the garage while the app is closed, so the timer stops by itself.",
+          "motionUsagePermission": "Used to tell driving away from walking away, so the parking timer stops only when your car leaves.",
+          "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Used to photograph the parking rate sign.",
+          "photosPermission": "Used to pick a photo of the parking rate sign.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-widgets",
+        {
+          "enablePushNotifications": false
+        }
+      ]
+    ]
+  }
+}
