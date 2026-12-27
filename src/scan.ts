@@ -9,7 +9,7 @@ import { ignored, readSign } from '../core/understand';
 import { t, zh } from './i18n';
 import type { Fee, Rules } from './types';
 
-export const VERSION = 'Dec 24 B'; // shown in Settings and in every report, so an old build is easy to spot
+export const VERSION = 'Dec 27 A'; // shown in Settings and in every report, so an old build is easy to spot
 export const scanReady = !!Sense;
 export type Choice = { hours: number; weekend: boolean; a: Fee; b: Fee; other: Rules };
 export type Scanned = { ok: boolean; isSign: boolean; name: string; address: string; text: string; unclear: string[]; rules: Rules; sure: boolean; choice: Choice | null; report: string };
@@ -24,6 +24,7 @@ let blind = false; // set once this iPhone's model turns out not to see photos
 const look = (uri: string) => (Sense?.askAboutPhoto && !blind && modelStatus() === 'ready' ? async (i: string, p: string, q: { name: string; choices: string[] }[]) => { try { return await limit(Sense!.askAboutPhoto!(i, p, uri, q.map(x => x.name), q.map(x => x.choices)), 25000); } catch (e) { if (/can't look|vision|capabilit|unsupported/i.test(String(e))) blind = true; throw e; } } : null);
 const read = (passes: unknown[], tz: string, uri?: string) => readSign(passes, tz, { ask: ask(), look: uri ? look(uri) : null, parse: parseBest, lang: zh ? 'zh' : 'en' }) as Promise<Read>;
 
+const span = (f: Fee) => `${f.min === f.max ? f.min : `${f.min}-${f.max}`}${f.atLeast ? '+' : ''}`;
 // Runs entirely on the phone: text recognition, a price-by-price reading, and Apple's on-device model only for prices the code can't place.
 export async function scanSign(uri: string, tz: string): Promise<Scanned> {
   const started = Date.now(), passes = await Sense!.recognizeText(uri), seen = Date.now(), r = await read(passes, tz, uri), text = r.layout?.raw || r.fixed.text || '';
@@ -36,7 +37,7 @@ export async function scanSign(uri: string, tz: string): Promise<Scanned> {
     remarks(text.toLowerCase(), (en: string, cn: string) => add(zh ? cn : en));
   }
   const base = sanitize({ ...(r.rules ?? {}), name: r.layout?.address, address: r.layout?.address, text }, tz) as unknown as { name: string; address: string; rules: Rules };
-  const report = [`app version: ${VERSION}`, `model: ${modelStatus()} · result: ${r.source ?? 'none'} · sure: ${r.sure}`, `text ${seen - started} ms · understanding ${Date.now() - seen} ms`, r.error && `error: ${r.error}`, `photo model: ${r.saw ? 'used' : r.lookError ?? 'not needed or not used'}`, r.main && !r.main.ok && `rejected: ${r.main.why}`, r.diff && `differs at ${r.diff.hours} h: ${r.diff.a.min} / ${r.diff.b.min}`, '--- layout', r.layout?.text, '--- labels', r.main?.labels.map(l => JSON.stringify(l)).join('\n'), r.main?.unknown.map(u => `? P${u.id} ${u.text}`).join('\n'), r.log.join('\n'), '--- text', JSON.stringify((passes as { text: string; conf: number; box: number[][] }[][])[0]?.map(l => [l.text, ...l.box.flat().map(Math.round)]))].filter(Boolean).join('\n');
+  const report = [`app version: ${VERSION}`, `model: ${modelStatus()} · result: ${r.source ?? 'none'} · sure: ${r.sure}`, `text ${seen - started} ms · understanding ${Date.now() - seen} ms`, r.error && `error: ${r.error}`, `photo model: ${r.saw ? 'used' : r.lookError ?? 'not needed or not used'}`, r.main && !r.main.ok && `rejected: ${r.main.why}`, r.diff && `differs at ${r.diff.hours} h: ${span(r.diff.a)} / ${span(r.diff.b)}`, '--- layout', r.layout?.text, '--- labels', r.main?.labels.map(l => JSON.stringify(l)).join('\n'), r.main?.unknown.map(u => `? P${u.id} ${u.text}`).join('\n'), r.log.join('\n'), '--- text', JSON.stringify((passes as { text: string; conf: number; box: number[][] }[][])[0]?.map(l => [l.text, ...l.box.flat().map(Math.round)]))].filter(Boolean).join('\n');
   return { ok: !!r.rules, isSign: r.fixed.isSign || !!r.rules, name: base.name, address: base.address, text, unclear, rules: r.rules ?? base.rules, sure: r.sure, choice: r.diff && r.alt ? { ...r.diff, other: r.alt } : null, report };
 }
 
