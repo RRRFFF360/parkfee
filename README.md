@@ -1,70 +1,118 @@
-# ParkFee（iOS，美国首发）
+# ParkFee
 
-拍收费牌 → 确认规则 → 自动计时计费 → 开走后自动结束。界面随手机语言显示英文或中文。
+**Snap the parking rate sign. Know what you owe. Auto-stop when you drive away.**
 
-## 装到 iPhone 上（Mac，免费 Apple 账号）
+ParkFee is an iOS parking fee tracker built for complex U.S. rate signs. It starts the timer on shutter press, reads the sign entirely on-device, shows your live fee and next rate jump, and stops automatically when you drive off.
 
-需要：macOS Tahoe 26.2 或更新、Xcode 26.4 或更新（App Store 免费下载）、Node（nodejs.org 的 LTS 版本）、数据线。免费账号装的 App 7 天后打不开，重做第 3 步的最后一步即可，停车记录会保留（不要先删 App）。
+[中文说明](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) · [CI](https://github.com/RRRFFF360/parkfee/actions) · [MIT License](LICENSE)
 
-1. 解压后，打开“终端”，输入 `cd `（后面有空格），把 `ios` 文件夹拖进去，回车
-2. 运行 `bash setup-mac.sh`，按提示给 App 起一个标识。完成后会自动打开 Xcode
-3. 在 Xcode 里：
-   - 菜单 Xcode > Settings > Accounts，登录你的 Apple 账号
-   - 左侧点最上面的 ParkFee 工程，在 TARGETS 里选 **ParkFee**，打开 Signing & Capabilities，勾选 Automatically manage signing，Team 选你的名字（Personal Team）
-   - 再选 **ExpoWidgetsTarget**，做同样的设置
-   - 菜单 Product > Scheme > Edit Scheme > Run，把 Build Configuration 改成 **Release**。不改的话，拔掉数据线后 App 用不了
-   - 用数据线连接 iPhone，在手机上点“信任”。在 Xcode 顶部的设备列表里选你的 iPhone，点 ▶
-4. 在 iPhone 上：
-   - 提示需要开发者模式时：设置 > 隐私与安全性 > 开发者模式，打开后重启，再点一次 ▶
-   - 提示“不受信任的开发者”时：设置 > 通用 > VPN 与设备管理，点你的账号并信任
+Part of **Richard's Handy Tools** (`RRRFFF360`).
 
-## 另一种方式：付费会员，在 Windows 上云端打包
+---
 
-需要：Node 22 或更新版本、Expo 账号（expo.dev，可免费注册）、付费的 Apple Developer Program 会员。必须用真机测试自动驶离，Expo Go 不行。
+## Screenshots
 
-先确认会员有效：登录 developer.apple.com/account，查看会员资格和到期日。只有免费 Apple 账号时，下面的打包会失败。
+<p align="center">
+  <img src="docs/screenshots/home.png" width="240" alt="ParkFee home screen" />
+  <img src="docs/screenshots/active.png" width="240" alt="ParkFee active parking timer and fee chart" />
+  <img src="docs/screenshots/check.png" width="240" alt="ParkFee sign check prompt" />
+</p>
 
-1. 解压到一个短路径，例如 `C:\parkfee`。打开 `app.json`，把 `com.example.parkfee` 换成你自己的 ID，例如 `com.你的英文名.parkfee`。定下后不要再改
-2. 在该文件夹里打开 PowerShell，依次运行：
+<p align="center"><em>Rendered from the built-in web preview using sample demo data.</em></p>
 
-```powershell
-npm.cmd install
-npm.cmd install -g eas-cli
-$env:EAS_NO_VCS = "1"
-eas.cmd login
-eas.cmd init
-eas.cmd device:create
-eas.cmd build --platform ios --profile preview
+---
+
+## Why ParkFee?
+
+- **Instant timer:** The clock starts the moment you take the photo. Sign reading and garage lookup run afterward.
+- **Never guesses a wrong price:** Unknown terms stay `null`. When something is ambiguous (like calendar-day vs. 24-hour cap reset), ParkFee shows a range or `—` and asks you to verify.
+- **Privacy-first & free:** Uses Apple Vision OCR and Apple's on-device model. No backend, no API keys—photos and location traces stay on your phone by default.
+- **Safe auto-stop:** Combines location and motion activity so walking away, taking a rideshare/bus, or moving inside a garage does not stop the timer. Auto-stops can always be undone.
+- **Bilingual UI:** Automatically follows your iPhone language (English or Simplified Chinese).
+
+---
+
+## Honest Current Status (`v0.1.0` / `Dec 27 A`)
+
+We report real, unvarnished numbers:
+
+| Area | Status |
+|---|---|
+| Billing engine (steps, caps, holidays, DST, early-bird) | Complete, covered by automated tests |
+| Sign reading on **unseen** real signs (first try) | **7 / 26** (Set 1: 4/16, Set 2: 3/10), **0 confident-but-wrong** |
+| Sign reading after tuning on those 26 transcripts | 24 / 26 (22 ask to check, 2 sure, 2 wrong-but-ask) |
+| Synthetic benchmark (66 hand-written signs) | 65 / 66 (0 wrong without warning) |
+| On-device speed (iPhone 17 Pro Max, iOS 27.3.1) | OCR ~0.4–0.5 s · on-device model ~2.3–2.9 s |
+| Auto-stop on drive-off | Passed **1 / 1** real road test so far (more testing needed) |
+| Lock screen / Live Activity & notifications | Implemented, still verifying on device |
+| Crowdsourced garage rates | Not yet in iOS |
+
+See [docs/HANDOFF.md](docs/HANDOFF.md) for full details and open questions.
+
+---
+
+## How Sign Reading Works (`core/understand.js`)
+
+1. **Apple Vision OCR** extracts text and bounding boxes in two passes.
+2. **`layoutSign`** corrects tilt, separates side-by-side signs, and pairs each price with nearby text (trying left / below / right layouts).
+3. **`labelSign`** classifies each price (`UPTO`, `EACH`, `MAX`, `DAY`/`VISIT`, `SPECIAL`, `SKIP`).
+4. For unknown prices only, Apple's on-device model picks from a fixed multiple-choice prompt.
+5. **`compile`** converts labels into billing rules and cross-checks against the older whole-sign parser (`parseBest`).
+6. If still uncertain on supported devices (iPhone 17 Pro class, iOS 27+), the model inspects the photo using **constrained dynamic choices** built strictly from durations and days actually found on the sign—so it cannot hallucinate numbers.
+
+---
+
+## Help Without Writing Code
+
+You don't need to be a developer to improve ParkFee. The single most useful contribution right now is **unseen real parking rate signs**:
+
+- Transcribe a sign (or paste sanitized output from **Text on the sign + → Send reading details**), add expected fees for 2–3 example stays, and open an Issue.
+- Or report real-world auto-stop results (drives and walk-away tests).
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and test scoring rules.
+
+---
+
+## Install on iPhone (Mac + Free Apple Account)
+
+Requirements: macOS Tahoe 26.2+, Xcode 26.4+, Node.js LTS (22.13+ / 24.3+ / 26+).  
+Apps signed with a free Apple account expire after **7 days**—reinstall without deleting the app to keep your parking history.
+
+```bash
+git clone https://github.com/RRRFFF360/parkfee.git
+cd parkfee
 ```
 
-3. `device:create` 会给出一个链接或二维码，用要测试的 iPhone 打开，按提示登记
-4. `build` 会让你登录 Apple 账号，由它生成证书；问到要包含哪些设备时，选中刚登记的 iPhone
-5. 完成后用 iPhone 打开给出的安装链接。如果提示需要开发者模式，到“设置 > 隐私与安全性 > 开发者模式”打开
+1. Open `app.json` and change `bundleIdentifier` (`com.richard2026.parkfee`) to your own unique reverse-DNS ID.
+2. Run `bash setup-mac.sh`. It installs dependencies, runs `npx expo prebuild -p ios`, and opens Xcode.
+3. In Xcode:
+   - **Xcode → Settings → Accounts**: sign in with your Apple ID.
+   - Select both **ParkFee** and **ExpoWidgetsTarget** under **TARGETS → Signing & Capabilities**, enable **Automatically manage signing**, and choose your **Personal Team**.
+   - **Product → Scheme → Edit Scheme → Run**: set **Build Configuration** to **Release** (required to run untethered).
+   - Select your iPhone and click ▶.
+4. On iPhone: enable **Developer Mode** if prompted, and trust your developer profile under **Settings → General → VPN & Device Management**.
 
-以后换手机或加手机，要先登记，再重新打包。会员刚开通或刚续费时，Apple 处理新设备可能要 24–72 小时，期间打包可能失败，稍后重试即可。
+---
 
-## 收费牌识别
+## Development & Tests
 
-不需要服务器或密钥，照片不离开手机。手机用苹果自带的文字识别读出文字，代码逐个价格判断含义；iPhone 17 Pro 及同级机型再让自带模型看照片做选择题，用来互查。读不清会留空并请用户核对。细节见 `GEMINI.md` 和 `docs/HANDOFF.md`。
+```bash
+npm install
+npm run typecheck   # TypeScript check
+npm test            # Billing, departure detection, sign parsing, and simulated iOS flows
+npm run score       # Score the 26 real web-sign OCR transcripts
+npm run build:check # Unsigned Xcode build check (macOS only)
+```
 
-## 测试
+### Project Layout
 
-- `npm test`：计费、驶离判断、收费牌解析，以及用模拟 iPhone 接口跑的后台流程
-- `npm run typecheck`
+- `core/` — Pure JS billing engine (`engine.js`), departure detector (`sense.js`, `detector.js`), sign readers (`understand.js`, `label.js`, `parse.js`), and benchmarks.
+- `src/` — React Native UI (`App.tsx`), background tracking/notifications (`background.ts`), scan bridge (`scan.ts`), localization (`i18n.ts`), local storage (`store.ts`).
+- `modules/parking-sense/ios/ParkingSenseModule.swift` — Native Swift module (Vision OCR, on-device Foundation Models, motion activity, nearby garages).
+- `sim/` — Headless simulator harness testing `background.ts` and `scan.ts` against mock iOS APIs.
 
-## 路测清单（阶段 2 验收）
+---
 
-每次记录：场景、实际离场时间、App 判定的时间、是否正确。
+## License
 
-- 取车开走：露天、地上车库、地下车库各若干次，共 50 次
-- 步行离开后返回、步行后打车或坐公交、场内挪车：共 30 次，不允许误结束
-- 停车期间从后台划掉 App、手机重启、飞行模式各测几次
-- 满电开始停车 8 小时，记录 App 耗电
-
-## 代码
-
-- `core/`：计费与驶离判断，与网页版相同，不依赖 iOS
-- `src/background.ts`：围栏、观察期、通知、锁屏
-- `src/ParkingActivity.tsx`：锁屏与灵动岛
-- `modules/parking-sense/`：Swift 原生模块（运动记录、车载蓝牙、时区）
-- `core/understand.js`、`core/label.js`：把文字和位置变成收费标准；`core/parse.js` 是旧读法，用来互查
+MIT © 2026 [Richard's Handy Tools (RRRFFF360)](LICENSE)
