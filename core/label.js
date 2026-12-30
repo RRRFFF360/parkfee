@@ -20,7 +20,7 @@ const DN = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 // “Mon-Fri”“Weekends”，以及“Sat & Sun”“Sundays”这类逐个列出的日期
 export const daysIn = s => { const t = s.replace(/\bmon\w*\.? ?(-|to) ?f\w*\b/g, 'mon-fri'); const d = readDays(t); if (d) return d.days; const m = [...t.matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)(?:day|s|sday|nesday|rsday|urday|days|r|rs)?\b/g)].map(x => DN.indexOf(x[1])); return m.length ? [...new Set(m)] : /\bholidays?\b/.test(t) ? ['H'] : null; };
 function timed(t) { // 入场/离场时间
-  const x = t.replace(/(\d{1,2})\s*-\s*(\d{1,2})\s*([ap])m/g, '$1$3m-$2$3m'); let m;
+  const x = t.replace(/\b12\s*mid(?:night)?\b(?![ -]?day\b)/g, '12 am').replace(/(\d{1,2})\s*-\s*(\d{1,2})\s*([ap])m/g, '$1$3m-$2$3m'); let m;
   const o = OUT.exec(x), out = o ? (o[4] ? clock(o[4], o[5], o[6]) : clock(o[1], o[2], o[3])) : null, head = o ? x.slice(0, o.index) + x.slice(o.index + o[0].length) : x;
   if ((m = RANGE.exec(head))) { const a = clock(m[1], m[2], m[3]), b = clock(m[4], m[5], m[6]); return b <= a && !out ? { from: a, to: '23:59', out: b } : { from: a, to: b, out }; } // “6PM - 6AM”：晚上入场，次日早上前离场
   if ((m = AFTER.exec(head))) return { from: clock(m[1], m[2], m[3]), to: '23:59', out };

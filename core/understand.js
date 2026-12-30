@@ -17,9 +17,35 @@ function pull(l) {
   const own = 'in' + ++uid; return [{ ...l, own, text: rest }, ...m.map(x => ({ ...l, own, inline: true, text: x[0] }))];
 }
 // ---------- 0. 并排挂着的几块牌子（工作日/周末、月租/临停）先分开，否则会串行 ----------
+// 两栏入场条件有时被读成一行，连分隔处也会多出几个字母。只在上下都有两栏对应的标题、价格时拆开。
+const CLOCK = '(?:1[0-2]|0?[1-9])(?::[0-5]\\d)?\\s*[ap]\\.?m';
+const ENTRIES = new RegExp('^((?:in|enter|entry|arrive|arrival)\\s+(?:by|before)\\s*' + CLOCK + '\\.?)(?:[\\s|/]+|[a-z]{0,3})((?:enter\\s+)?after\\s*' + CLOCK + '\\b.*)$', 'i');
+function splitSpecials(lines, priced) {
+  const row = lines.find(l => !l.own && ENTRIES.test(l.text.trim())); if (!row) return null;
+  const y = l => l.c[1] - row.c[1] - row.k * (l.c[0] - row.c[0]);
+  const prices = priced.filter(p => !p.own && y(p) > 0 && y(p) < row.h * 5 && readPrice(p.text).v > 0).sort((a, b) => a.c[0] - b.c[0]);
+  if (prices.length !== 2) return null;
+  const [a, b] = prices, mid = (a.c[0] + b.c[0]) / 2;
+  if (a.R[0] >= b.L[0] || row.L[0] > a.c[0] || row.R[0] < b.c[0] || Math.abs(y(a) - y(b)) > Math.min(a.h, b.h) * 0.6) return null;
+  const sameSide = (l, p) => (l.c[0] < mid) === (p.c[0] < mid);
+  const heads = lines.filter(l => y(l) < 0 && y(l) > -row.h * 3 && /\b(special|early bird|morning|evening|night)\b/i.test(l.text));
+  if (!prices.every(p => heads.some(h => sameSide(h, p) && h.L[0] <= p.c[0] && h.R[0] >= p.c[0]))) return null;
+
+  // 跨过分栏线的星期说明两边共用。各栏的续行（如 “UNTIL” 下方的 “12 MID”）与对应价格按行内价处理。
+  const shared = l => !l.isP && !l.own && l.L[0] < mid && l.R[0] > mid && daysIn(norm(l.text));
+  const terms = ENTRIES.exec(row.text.trim());
+  return prices.map((p, i) => {
+    const col = lines.filter(l => l !== row && l !== p && (sameSide(l, p) || shared(l)));
+    const extra = col.filter(l => !l.isP && !l.own && y(l) > 0 && y(l) < y(p) && /[a-z]/i.test(l.text)).sort((a, b) => y(a) - y(b));
+    const own = 'in' + ++uid;
+    const text = [terms[i + 1], ...extra.map(l => l.text)].join(' ');
+    return [...col.filter(l => !extra.includes(l)), { ...row, own, text }, { ...p, own, inline: true }];
+  });
+}
 const LABEL = /\d\s*(h|m(?!onth))|\d\s*(-|to)\s*\d|\b(daily|monthly|enter|early|night|max|lost|car|vans?)\b/i;
 function split(L, depth = 0) {
   const lines = L.map(x => Object.assign(x, { isP: !!(x.inline || (readPrice(x.text) && x.text.trim().length < 9)) })), priced = lines.filter(l => l.isP); if (priced.length < 2 || depth > 3) return [L];
+  const specials = splitSpecials(lines, priced); if (specials) return specials;
   const core = lines.filter(l => l.isP || LABEL.test(l.text)).sort((a, b) => a.L[0] - b.L[0]), good = q => { const T = q.filter(l => !l.isP); return q.some(p => p.isP && T.some(t => t.L[0] < p.c[0] && Math.abs(t.c[1] - p.c[1]) < p.h * 4)); };
   let right = -Infinity, best = null;
   for (let i = 0; i < core.length; i++) { const x = core[i].L[0]; if (i && x - right > core[i].h * 0.35) { const mid = (x + right) / 2, a = core.filter(l => l.c[0] < mid), b = core.filter(l => l.c[0] >= mid);

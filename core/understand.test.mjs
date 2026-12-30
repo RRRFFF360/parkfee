@@ -27,6 +27,32 @@ test('真实照片六张：逐价判断', async () => {
   const v = load('./real-signs-v6.json'), S = [[v.pay_here, { 0.9: 0, 2: 7, 10: 10, 30: 20 }], [v.chicago, { 0.4: 12, 0.9: 22, 1.5: 26, 2.5: 31, 8: 35 }], [v.mgm, { 5: 20, 30: 40 }, { 5: 25 }], [v.caesars, { 5: 50, 30: 100 }], [load('./real-sign-laz.json'), { 0.5: 2, 1.5: 4, 3.5: 8, 5: 13, 12: 13 }], [load('./real-sign-sections.json'), { 0.4: 3, 1.5: 28, 9: 42 }, { 0.4: 4, 9: 12 }]];
   for (const [p, fees, sat] of S) { const r = await readSign(p, LA, { parse: parseBest, ask: null }); assert.ok(r.rules, r.main?.why + '\n' + r.layout?.text); assert.notEqual(grade(r.rules, { fees, sat }, estimate), 'wrong', JSON.stringify(r.main.labels) + '\n' + r.layout.text); }
 });
+test('并排特价：入场条件粘在一起，早晚分别计价，未写明的时段仍未知', async () => {
+  const r = await readSign(load('./real-web-signs2.json').chi_special, LA, { parse: parseBest, ask: null });
+  assert.ok(r.rules); assert.equal(r.sure, false);
+  const wed = Date.parse('2026-06-10T00:00:00-07:00'), sat = wed + 3 * 864e5;
+  const fee = (day, at, h) => {
+    const t = day + at * 36e5, e = estimate(r.rules, t, t + h * 36e5);
+    assert.equal(e.min, e.max);
+    return e.atLeast ? null : e.min;
+  };
+  assert.deepEqual([fee(wed, 8, 5), fee(wed, 17, 4), fee(wed, 12, 2)], [1600, 1000, null]);
+  assert.equal(fee(wed, 17, 8), null); // 夜场只到午夜
+  assert.deepEqual([fee(sat, 8, 5), fee(sat, 17, 4)], [null, null]); // 两栏共用 Mon.-Fri.
+});
+test('并排特价：倾斜时仍按列匹配带分钟的入场条件', async () => {
+  const rows = [['', 'Early Bird', 'Night Rate'], ['', 'Enter before 8:30 AM | After 6:15 PM'], ['', '$13', '$7']];
+  for (const skew of [0, 0.1, -0.1]) {
+    const r = await readSign([linesOf(rows, skew)], LA, { parse: parseBest, ask: null });
+    assert.deepEqual(r.rules?.specials.map(s => [s.price, s.entryFrom, s.entryTo]), [[13, '00:00', '08:30'], [7, '18:15', '23:59']]);
+  }
+});
+test('并排特价：只有一列价格或缺少对应标题时不拆行', () => {
+  const terms = 'Enter before 8:30 AM | After 6:15 PM';
+  const stacked = [['', 'Early Bird', 'Night Rate'], ['', terms], ['', '$13'], ['', '$7']];
+  const tax = [['', 'Rate', 'Tax'], ['', terms], ['', '$13', '$7']];
+  for (const rows of [stacked, tax]) assert.ok(layoutSign(linesOf(rows)).rows.includes(terms));
+});
 test('不认识的价格：问模型，结果始终要求核对；模型不可用则列出来', async () => {
   const L = linesOf([['Each hour', '$4'], ['Max', '$20'], ['Zebra zone', '$7']]); let n = 0;
   const a = await readSign([L], LA, { parse: parseBest, ask: async (i, q) => { n++; assert.match(q, /Zebra zone/); return '5'; } }); assert.equal(n, 1); assert.equal(a.sure, false); assert.equal(a.main.guessed.length, 1); assert.equal(estimate(a.rules, 0, 9 * 36e5).max >= 2000, true);
