@@ -9,7 +9,7 @@ import { ignored, readSign } from '../core/understand';
 import { t, zh } from './i18n';
 import type { Fee, Rules } from './types';
 
-export const VERSION = 'Dec 27 A'; // shown in Settings and in every report, so an old build is easy to spot
+export const VERSION = 'Dec 30 A'; // shown in Settings and in every report, so an old build is easy to spot
 export const scanReady = !!Sense;
 export type Choice = { hours: number; weekend: boolean; a: Fee; b: Fee; other: Rules };
 export type Scanned = { ok: boolean; isSign: boolean; name: string; address: string; text: string; unclear: string[]; rules: Rules; sure: boolean; choice: Choice | null; report: string };
